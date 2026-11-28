@@ -157,6 +157,9 @@ section.cat{padding-top:26px}
 textarea,.fld{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px;color:var(--ink)}
 textarea{min-height:64px;resize:vertical}
 textarea::placeholder,.fld::placeholder{color:var(--mute)}
+.fld{height:48px}.sel{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:18px 21px,24px 21px;background-size:6px 6px;background-repeat:no-repeat;padding-left:36px}
+.err{margin:6px 0 0;font-size:13px;color:#E0896F;min-height:0}.err:empty{display:none}
+.brk{margin-top:18px;padding:0 4px;font-size:15px;color:var(--mute)}.brk div{display:flex;justify-content:space-between;padding:3px 0}
 .total{display:flex;align-items:baseline;justify-content:space-between;margin-top:18px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--acc)}
 .total span{font-size:15px;color:var(--mute)}
 .total b{font-size:26px;color:var(--price)}
@@ -322,13 +325,19 @@ textarea::placeholder,.fld::placeholder{color:var(--mute)}
         <div class="tables" id="tables"></div>
       </div>
       <div id="delBox" style="display:none">
-        <label class="lbl" for="addr">عنوان التوصيل</label>
-        <textarea id="addr" placeholder="المنطقة، أقرب نقطة دالة، رقم موبايلك"></textarea>
+        <label class="lbl" for="area">المنطقة</label>
+        <select class="fld sel" id="area"></select>
+        <label class="lbl" for="phone">رقم الهاتف <small>(11 رقم)</small></label>
+        <input class="fld" id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right">
+        <p class="err" id="phoneErr"></p>
+        <label class="lbl" for="addr">أقرب نقطة دالة <small>(اختياري)</small></label>
+        <textarea id="addr" placeholder="مثلاً: قرب جامع…، بيت مقابل…"></textarea>
       </div>
 
       <label class="lbl" for="notes">ملاحظات <small>(اختياري)</small></label>
       <textarea id="notes" placeholder="مثلاً: بدون مخلل، ثومية زيادة"></textarea>
 
+      <div class="brk" id="brk"></div>
       <div class="total"><span>المجموع النهائي</span><b id="sum">0 د.ع</b></div>
       <a class="btn send" id="send" href="#" aria-disabled="true"><svg><use href="#wa"/></svg>إرسال الطلب على واتساب</a>
       <p class="hint" id="hint">اختار رقم طاولتك حتى تگدر ترسل</p>
@@ -404,6 +413,11 @@ const M=[
 {id:"salads",t:"السلطات",i:[["سلطة فتوش",4000],["سلطة سيزر",5000],["صلصة إضافية",500]]},
 {id:"drinks",t:"المشروبات",i:[["ماء",250],["بيبسي",500],["سڤن",500],["ميرندا",500],["بيبسي بطل",1000]]}
 ];
+const AREAS=[["حي الأسرى",0],["حي السراي",0],["السوق المسقف",0],["شارع الـ50",0],["شارع النجمة",0],["شارع سيد نور",0],["حي المعلمين",0],["حي العمال",0],["حي الموظفين",0],["حي الإصلاح",0],["شارع الكازينوات",0],
+["خلف المعارض",1000],["حي العسكري",1000],["شارع الحلة",1000],["السبيس",1000],["تمثال عبدالكريم قاسم",1000],["منطقة بغداد",1000],["مدرسة زهير",1000],
+["خيري العبدالله",1500],["حي الزهور",1500],["حي السلام",1500],["حي الشهداء",1500],["حي الربيع",1500],["شارع المطار قرب السيطرة",1500],
+["محطة الشيخ",2000],["الشاملة",2000],["كلية الكوت",2000],["شارع المطار بعد السيطرة",2500],["المعهد التقني",3000],["المثالثات",4000],["جبيل",4000],
+["الرحمانية",5000],["الشجيرية",5000],["الجوز الشرقي",5000],["الجوز المركز",5000],["سيد ربيع",5000],["طليحة",5000],["التنمية",5000],["الحفرية",5000]];
 const WA="9647855576665",IG="https://ig.me/m/almishkatiq",TABLES=17;
 
 const $=s=>document.querySelector(s);
@@ -422,7 +436,7 @@ M.forEach(c=>c.i.forEach((x,ii)=>{
   else ITEMS[c.id+"."+ii]={n,p,c:c.t};
 }));
 let cart=store.get("mk-cart",{});Object.keys(cart).forEach(k=>{if(!ITEMS[k])delete cart[k]});
-let mode="table",table=null,occ=null,view="home";
+let phTouched=false,mode="table",table=null,occ=null,view="home";
 
 /* ===== الألوان ===== */
 function skin(s){document.body.dataset.skin=s;document.querySelectorAll(".sw").forEach(b=>b.classList.toggle("on",b.dataset.skin===s));store.set("mk-skin",s)}
@@ -467,16 +481,23 @@ function refresh(){
   $("#fc").textContent=ar(cnt);$("#ft").textContent=money(sum);
   $("#fab").classList.toggle("show",cnt>0&&view==="menu");
   $("#lines").innerHTML=ks.length?ks.map(k=>{const it=ITEMS[k];return '<div class="ln"><div><div class="nm">'+esc(label(it))+'</div><div class="ds">'+esc(it.c)+' · '+money(it.p*cart[k])+'</div></div>'+ctrl(k)+'</div>'}).join(""):'<p class="hint" style="padding:20px 0">ما بعد ضفت شي للطلب</p>';
-  $("#sum").textContent=money(sum);
   document.querySelectorAll(".tb").forEach(b=>b.classList.toggle("on",+b.dataset.t===table));
   document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
   $("#tblBox").style.display=mode==="table"?"":"none";$("#delBox").style.display=mode==="del"?"":"none";
-  const addr=$("#addr").value.trim();
-  const ok=cnt>0&&(mode==="table"?!!table:addr.length>3);
+  const addr=$("#addr").value.trim(),ai=$("#area").value,area=ai===""?null:AREAS[+ai];
+  const ph=$("#phone").value,phOk=/^07\d{9}$/.test(ph);
+  $("#phoneErr").textContent=ph&&!phOk&&(ph.length===11||phTouched)?(ph.length<11?"الرقم لازم يكون 11 رقم":"الرقم لازم يبدي بـ 07"):"";
+  const fee=mode==="del"&&area?area[1]:0,grand=sum+fee;
+  $("#brk").innerHTML=mode==="del"&&cnt?'<div><span>الأصناف</span><span>'+money(sum)+'</span></div><div><span>التوصيل</span><span>'+(area?(fee?money(fee):'مجاناً'):'اختار المنطقة')+'</span></div>':'';
+  $("#sum").textContent=money(grand);
+  const ok=cnt>0&&(mode==="table"?!!table:!!area&&phOk);
   $("#send").setAttribute("aria-disabled",String(!ok));
-  $("#hint").textContent=!cnt?"ضيف أصناف للطلب أولاً":ok?"راح يفتح واتساب والرسالة جاهزة":(mode==="table"?"اختار رقم طاولتك حتى تگدر ترسل":"اكتب عنوان التوصيل حتى تگدر ترسل");
+  $("#hint").textContent=!cnt?"ضيف أصناف للطلب أولاً":ok?"راح يفتح واتساب والرسالة جاهزة":(mode==="table"?"اختار رقم طاولتك حتى تگدر ترسل":!area?"اختار منطقتك حتى تگدر ترسل":"اكتب رقم هاتفك (11 رقم) حتى تگدر ترسل");
   const lines=ks.map(k=>{const it=ITEMS[k];return "• "+label(it)+" × "+cart[k]+" = "+fmt(it.p*cart[k])});
-  const msg=(mode==="table"?"الطاولة رقم: "+(table||"-"):"توصيل إلى: "+addr)+"\n\n"+lines.join("\n")+"\n\nالمجموع النهائي: "+fmt(sum)+" د.ع"+($("#notes").value.trim()?"\nملاحظات: "+$("#notes").value.trim():"");
+  const head=mode==="table"?"الطاولة رقم: "+(table||"-"):"توصيل إلى: "+(area?area[0]:"-")+(addr?" — "+addr:"")+"\nرقم الهاتف: "+ph;
+  const feeLine=mode==="del"?"\nالتوصيل: "+(fee?fmt(fee):"مجاناً"):"";
+  const msg=head+"\n\n"+lines.join("\n")+feeLine+"\n\nالمجموع النهائي: "+fmt(grand)+" د.ع"+($("#notes").value.trim()?"\nملاحظات: "+$("#notes").value.trim():"");
+  if(mode==="del")store.set("mk-del",{a:ai,p:ph,d:addr});
   $("#send").href=ok?"https://wa.me/"+WA+"?text="+encodeURIComponent(msg):"#";
   $("#tflag").textContent=table?"طاولة رقم "+ar(table):"";$("#tflag").style.display=table?"block":"none";
   store.set("mk-cart",cart);
@@ -499,7 +520,8 @@ $("#send").addEventListener("click",e=>{if($("#send").getAttribute("aria-disable
 $("#openCart").onclick=()=>openCart(true);$("#close").onclick=()=>openCart(false);$("#shade").onclick=()=>openCart(false);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openCart(false)});
 $("#clear").onclick=()=>{cart={};refresh();openCart(false)};
-$("#notes").addEventListener("input",refresh);$("#addr").addEventListener("input",refresh);
+$("#notes").addEventListener("input",refresh);$("#addr").addEventListener("input",refresh);$("#area").addEventListener("change",refresh);$("#phone").addEventListener("blur",()=>{phTouched=true;refresh()});
+$("#phone").addEventListener("input",()=>{const el=$("#phone");el.value=el.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"").slice(0,11);refresh()});
 $("#q").addEventListener("input",()=>{render();refresh()});
 $("#sbtn").onclick=()=>{const on=!$("#sin").classList.contains("on");$("#sin").classList.toggle("on",on);$("#sbtn").setAttribute("aria-expanded",on);if(on)$("#q").focus();else if($("#q").value){$("#q").value="";render();refresh()}};
 
@@ -533,6 +555,9 @@ addEventListener("hashchange",route);
 try{const hr=+new Intl.DateTimeFormat("en-GB",{hour:"numeric",hourCycle:"h23",timeZone:"Asia/Baghdad"}).format(new Date());
   const on=hr>=10;$("#status").textContent=on?"مفتوح هسه · لحد 12 بالليل":"مسدود هسه · نفتح 10 الصبح";$("#dot").classList.toggle("off",!on)}catch(e){}
 
+{const g=(t,f)=>'<optgroup label="'+t+'">'+AREAS.map((x,i)=>[x,i]).filter(([x])=>f(x[1])).map(([x,i])=>'<option value="'+i+'">'+esc(x[0])+' — '+(x[1]?fmt(x[1])+' د.ع':'مجاناً')+'</option>').join("")+'</optgroup>';
+ $("#area").innerHTML='<option value="">اختار منطقتك…</option>'+g("توصيل مجاني",p=>!p)+g("بأجور توصيل",p=>p>0);
+ const sv=store.get("mk-del",null);if(sv){if(sv.a!==""&&AREAS[+sv.a])$("#area").value=sv.a;$("#phone").value=sv.p||"";$("#addr").value=sv.d||""}}
 render();route();
 }
 </script>
