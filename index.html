@@ -400,7 +400,7 @@ textarea::placeholder,.fld::placeholder{color:var(--mute)}
       <div>الضيافة والأكل من مطبخ المشكاة</div>
     </div>
 
-    <label class="lbl" for="evName">باسم منو الحجز</label>
+    <label class="lbl" for="evName">اسم صاحب الحجز</label>
     <input class="fld" id="evName" type="text" autocomplete="name" placeholder="الاسم الكامل">
     <label class="lbl" for="evPh">رقم الهاتف <small>(يفضّل عليه واتساب)</small></label>
     <input class="fld" id="evPh" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right">
@@ -595,7 +595,7 @@ $("#guide").addEventListener("click",e=>{if(e.target.id==="guide")$("#guide").cl
 $("#gopen").addEventListener("click",()=>setTimeout(()=>$("#guide").classList.remove("on"),500));
 function evMsg(){const v=id=>$(id).value.trim(),d=v("#evDate"),t=v("#evTime"),n=v("#evN"),nm=v("#evName"),ph=v("#evPh");
   let tm=t;if(t){const[h,mi]=t.split(":").map(Number);tm=((h%12)||12)+":"+String(mi).padStart(2,"0")+(h<12?" صباحاً":" مساءً")}
-  return "السلام عليكم، أريد أحجز قاعة المشكاة"+(nm?"\nباسم: "+nm:"")+(ph?"\nرقم الهاتف: "+ph:"")+(occ?"\nنوع المناسبة: "+occ:"")+(d?"\nالتاريخ: "+d:"")+(tm?"\nالوقت: "+tm:"")+(n?"\nعدد الضيوف: "+n:"")}
+  return "السلام عليكم، أريد أحجز قاعة المشكاة"+(nm?"\nاسم صاحب الحجز: "+nm:"")+(ph?"\nرقم الهاتف: "+ph:"")+(occ?"\nنوع المناسبة: "+occ:"")+(d?"\nالتاريخ: "+d:"")+(tm?"\nالوقت: "+tm:"")+(n?"\nعدد الضيوف: "+n:"")}
 $("#evWa").addEventListener("click",()=>{$("#evWa").href="https://wa.me/"+WA+"?text="+encodeURIComponent(evMsg())});
 
 /* صور القاعة */
